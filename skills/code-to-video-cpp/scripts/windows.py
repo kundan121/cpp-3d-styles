@@ -34,7 +34,8 @@ namespace { struct BinaryStdout { BinaryStdout() { _setmode(_fileno(stdout), _O_
 #endif
 """
 # -static: the program must not need DLLs from the compiler's folder at run time.
-WINDOWS_FLAGS = ["-static"]
+# -Wl,--stack: Linux and macOS give a program 8 MiB of stack, Windows 1 MiB by default.
+WINDOWS_FLAGS = ["-static", "-Wl,--stack,8388608"]
 
 # Every first word found in the parent's build.sh files. Anything else stops the build,
 # so that a new kind of build step is never skipped without a word.
