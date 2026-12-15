@@ -750,6 +750,8 @@ Paths are relative to this project unless absolute. Use --width 512 to proof at 
 
 
 def main():
+    if sys.platform == "win32":  # a redirected stdout would use the ANSI code page
+        sys.stdout.reconfigure(encoding="utf-8")
     a = argparse.ArgumentParser(description=__doc__)
     sub = a.add_subparsers(dest="op", required=True)
     for op, label in [
