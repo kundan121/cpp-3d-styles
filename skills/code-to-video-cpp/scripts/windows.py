@@ -24,6 +24,15 @@ VERSION = "0.1.0"
 PARENT_COMMANDS = ("find", "show", "related", "code", "extract", "sample", "facets")
 SCRIPT_NAMES = ("print_study.py", "render.py")
 
+# Windows opens stdout in text mode and writes every byte 10 as 13 10, which corrupts raw
+# frames. This file is compiled next to the study, so no study source has to change.
+BINARY_STDOUT = """#ifdef _WIN32
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+namespace { struct BinaryStdout { BinaryStdout() { _setmode(_fileno(stdout), _O_BINARY); } } binary_stdout; }
+#endif
+"""
 WINDOWS_FLAGS = []
 
 # Every first word found in the parent's build.sh files. Anything else stops the build,
@@ -108,9 +117,12 @@ def parse_build_script(text, folder):
 
 def compile_program(tools, flags, sources, output, cwd):
     """Compile sources into output (.exe), with binary stdout linked in."""
-    command = [tools.clang(), *flags, *WINDOWS_FLAGS, *map(str, sources), "-o", str(output)]
-    if _run(command, cwd=cwd).returncode:
-        raise StudyError(f"The C++ build failed in {cwd}")
+    with tempfile.TemporaryDirectory(prefix="cpp3d-") as temp:
+        shim = Path(temp) / "binary_stdout.cpp"
+        shim.write_text(BINARY_STDOUT, encoding="utf-8")
+        command = [tools.clang(), *flags, *WINDOWS_FLAGS, *map(str, sources), str(shim), "-o", str(output)]
+        if _run(command, cwd=cwd).returncode:
+            raise StudyError(f"The C++ build failed in {cwd}")
 
 
 def build_folder(tools, folder):
