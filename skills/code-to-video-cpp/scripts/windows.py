@@ -33,7 +33,8 @@ BINARY_STDOUT = """#ifdef _WIN32
 namespace { struct BinaryStdout { BinaryStdout() { _setmode(_fileno(stdout), _O_BINARY); } } binary_stdout; }
 #endif
 """
-WINDOWS_FLAGS = []
+# -static: the program must not need DLLs from the compiler's folder at run time.
+WINDOWS_FLAGS = ["-static"]
 
 # Every first word found in the parent's build.sh files. Anything else stops the build,
 # so that a new kind of build step is never skipped without a word.
